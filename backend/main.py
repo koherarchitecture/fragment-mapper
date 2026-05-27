@@ -112,7 +112,8 @@ def init_db():
     """Initialise SQLite database for user management and submissions."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    conn = sqlite3.connect(str(DB_PATH))
+    # Route through get_db() so WAL mode is set from the first connection.
+    conn = get_db()
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -157,8 +158,19 @@ def init_db():
 
 
 def get_db():
-    """Get database connection."""
-    return sqlite3.connect(str(DB_PATH))
+    """Get a database connection configured for concurrent access.
+
+    WAL journal mode lets readers and a writer coexist without blocking, and
+    busy_timeout makes a contended write wait rather than raising
+    'database is locked' immediately. Both matter when several requests touch
+    the submissions table at once. check_same_thread=False is safe here because
+    every caller opens and closes its own short-lived connection.
+    """
+    conn = sqlite3.connect(str(DB_PATH), timeout=30.0, check_same_thread=False)
+    conn.execute("PRAGMA busy_timeout=30000")
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    return conn
 
 
 # =============================================================================
@@ -394,21 +406,30 @@ def log_submission(
     echo_count: int,
     shift_count: int,
 ):
-    """Log a submission to the database."""
+    """Log a submission to the database.
+
+    Analytics only — a logging failure must never break a delivered analysis,
+    so any database error here is logged and swallowed.
+    """
     now_ist = datetime.now(IST).isoformat()
 
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        """INSERT INTO submissions
-        (timestamp, user_email, fragment_count, neighbour_count, stray_count,
-         rift_count, fork_count, echo_count, shift_count)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (now_ist, user_email, fragment_count, neighbour_count, stray_count,
-         rift_count, fork_count, echo_count, shift_count)
-    )
-    conn.commit()
-    conn.close()
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute(
+            """INSERT INTO submissions
+            (timestamp, user_email, fragment_count, neighbour_count, stray_count,
+             rift_count, fork_count, echo_count, shift_count)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (now_ist, user_email, fragment_count, neighbour_count, stray_count,
+             rift_count, fork_count, echo_count, shift_count)
+        )
+        conn.commit()
+        conn.close()
+    except sqlite3.Error as e:
+        logger.error(
+            f"log_submission failed (analysis still delivered): {type(e).__name__}: {e}"
+        )
 
 
 # =============================================================================
