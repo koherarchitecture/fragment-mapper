@@ -6,21 +6,21 @@
 
 See the structural relationships between your scattered text fragments.
 
-**Part of [Koher](https://koher.app) -- AI handles language. Code handles judgment. Humans make decisions.**
+**Part of [Koher](https://koher.app) -- AI handles language. Code handles judgement. Humans make decisions.**
 
 ---
 
 ## Quick Start
 
-### Run Locally (Open Access Mode)
+### Run Locally
 
 ```bash
 git clone https://github.com/koherarchitecture/fragment-mapper.git
 cd fragment-mapper
 pip install -r backend/requirements.txt
-cp config.env.example config.env
-# Edit config.env: add your HF_TOKEN and OPENROUTER_API_KEY
-PYTHONPATH=. uvicorn backend.main:app --reload
+cp config.env.example .env
+# Edit .env: add your HF_TOKEN and OPENROUTER_API_KEY
+PYTHONPATH=. uvicorn backend.main:app --reload --no-access-log
 # Open http://localhost:8000
 ```
 
@@ -41,7 +41,7 @@ Write text fragments. Get a structural map showing how they relate -- where they
 | **Sentiment polarity** | VADER (nltk) | Emotional temperature (-1 to +1 compound score) |
 | **Lexical profile** | Pure Python | Writing character: question density, sentence length, vocabulary richness, hedging, first-person ratio |
 
-### Six Rules (Stage 2: Deterministic Judgment)
+### Six Rules (Stage 2: Deterministic Judgement)
 
 | Rule | Signals Used | What It Finds |
 |------|-------------|---------------|
@@ -75,76 +75,18 @@ This means the student must articulate the connection in words. "They are connec
 
 ## Configuration
 
-All configuration is managed through `config.env` (copy from `config.env.example`).
-
-### Feature Toggle
-
-| Setting | Values | Default | Description |
-|---------|--------|---------|-------------|
-| `ENABLE_AUTH` | `0` / `1` | `0` | Gated access: email verification + admin panel |
-
-### Deployment Modes
-
-#### Open Access (Default)
-
-Anyone can use the tool. No registration required.
-
-```env
-ENABLE_AUTH=0
-HF_TOKEN=your_hf_token
-OPENROUTER_API_KEY=your_key
-```
-
-#### Gated Access
-
-Users must verify email. Usage limits apply. Admin panel at `/admin`.
-
-```env
-ENABLE_AUTH=1
-HF_TOKEN=your_hf_token
-OPENROUTER_API_KEY=your_key
-SESSION_SECRET=your_64_char_secret
-ADMIN_PASSWORD=your_admin_password
-MAX_ANALYSES_PER_DAY=10
-```
-
-### Environment Variables
-
-#### Required (Always)
+Two keys, in `.env` (copy from `config.env.example`) or in the environment:
 
 | Variable | Description |
 |----------|-------------|
 | `HF_TOKEN` | Hugging Face API token for embedding (free account) |
 | `OPENROUTER_API_KEY` | For Stage 3 narration (Claude Haiku via OpenRouter) |
 
-#### Optional (Always)
+### Nothing is recorded
 
-| Variable | Description |
-|----------|-------------|
-| `ADMIN_PASSWORD` | Password for accessing `/admin` panel |
+There are no accounts, no cookies, no identifiers, no usage limits, no database and no admin panel. The server writes no file. It does not log request bodies or client addresses, and the commands above start uvicorn with `--no-access-log` so the request line (which carries the client IP) is not printed either. If you put a reverse proxy in front of it, that proxy has its own access log; switch it off there if you want the same property.
 
-#### Required (if ENABLE_AUTH=1)
-
-| Variable | Description |
-|----------|-------------|
-| `SESSION_SECRET` | 64-character secret for signing session cookies |
-| `BASE_URL` | Base URL for verification emails (e.g., `https://yoursite.com`) |
-
-#### Optional (if ENABLE_AUTH=1)
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `MAX_ANALYSES_PER_DAY` | `10` | Analyses per user per day |
-| `ALLOWED_EMAILS` | -- | Comma-separated email allowlist |
-| `ALLOWED_DOMAINS` | -- | Comma-separated domain allowlist |
-| `SMTP_HOST` | -- | SMTP server for verification emails |
-| `SMTP_PORT` | `587` | SMTP port (usually 587 for TLS) |
-| `SMTP_USERNAME` | -- | SMTP username or API key |
-| `SMTP_PASSWORD` | -- | SMTP password or API key |
-| `SMTP_FROM_EMAIL` | `noreply@example.com` | Sender email address |
-| `SMTP_FROM_NAME` | `Fragment Mapper` | Sender display name |
-
-**Note:** If SMTP is not configured, verification links are printed to console (useful for development).
+If you want to restrict who can use your copy, do that in front of the app (a reverse proxy with HTTP Basic auth, for example); the app itself holds no notion of a user.
 
 ---
 
@@ -154,17 +96,16 @@ MAX_ANALYSES_PER_DAY=10
 fragment-mapper/
 ├── README.md                     # This file
 ├── LICENSE                       # MIT
-├── config.py                     # Configuration loader (feature flags, validation)
 ├── config.env.example            # Configuration template
 ├── study.py                      # Study module (terminal walkthrough, no API needed)
 ├── Dockerfile                    # Container build
 ├── entrypoint.sh                 # Starts server
 ├── backend/
-│   ├── main.py                   # FastAPI server (conditionally loads auth)
+│   ├── main.py                   # FastAPI server
 │   ├── narrator.py               # Stage 3 Haiku narrator
 │   └── requirements.txt          # Python dependencies
 ├── frontend/
-│   ├── index.html                # Full frontend (with conditional auth)
+│   ├── index.html                # Full frontend
 │   └── koher-ui.css              # Koher UI system
 └── src/
     └── fragment_analyser.py      # Stage 1 signals + Stage 2 rules
@@ -191,7 +132,7 @@ This tool demonstrates the Koher three-layer architecture:
 │  Input: signal data  Output: structural findings            │
 │  Six rules: neighbours, strays, rifts, forks, echoes,       │
 │             shifts                                           │
-│  Principle: Code handles judgment                           │
+│  Principle: Code handles judgement                           │
 └─────────────────────────────────────────────────────────────┘
                               |
 ┌─────────────────────────────────────────────────────────────┐
@@ -205,7 +146,7 @@ This tool demonstrates the Koher three-layer architecture:
 
 **Why separate layers?**
 - Stage 1 (AI): Good at pattern recognition across language
-- Stage 2 (Code): Judgment is auditable, reproducible, explicit
+- Stage 2 (Code): Judgement is auditable, reproducible, explicit
 - Stage 3 (AI): Good at narrating decisions already made
 
 When you ask AI to "judge whether this is good," you lose auditability. When you separate the layers, you gain it back.
@@ -253,12 +194,12 @@ pip install -r backend/requirements.txt
 python -c "import nltk; nltk.download('vader_lexicon')"
 
 # Create your configuration
-cp config.env.example config.env
+cp config.env.example .env
 ```
 
 ### Step 3: Add Your Keys
 
-Open `config.env` in a text editor and paste your keys:
+Open `.env` in a text editor and paste your keys:
 
 ```env
 HF_TOKEN=hf_your_token_here
@@ -268,7 +209,7 @@ OPENROUTER_API_KEY=sk-or-your_key_here
 ### Step 4: Start the Server
 
 ```bash
-PYTHONPATH=. uvicorn backend.main:app --reload
+PYTHONPATH=. uvicorn backend.main:app --reload --no-access-log
 ```
 
 Open `http://localhost:8000` in your browser. Write at least three fragments separated by blank lines and click "Map my fragments."
@@ -278,7 +219,7 @@ Open `http://localhost:8000` in your browser. Write at least three fragments sep
 | Problem | Fix |
 |---------|-----|
 | `ModuleNotFoundError` | Activate venv: `source .venv/bin/activate` |
-| `RuntimeError: HF_TOKEN is required` | Add your token to `config.env` |
+| `RuntimeError: HF_TOKEN is required` | Add your token to `.env` |
 | Analysis returns 500 | Check your HF_TOKEN is valid at [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) |
 | Narrative says "unavailable" | Check your OPENROUTER_API_KEY has credit |
 | `VADER lexicon not found` | Run `python -c "import nltk; nltk.download('vader_lexicon')"` |
@@ -318,7 +259,7 @@ After running the study module, try changing a threshold in `src/fragment_analys
 NEIGHBOUR_THRESHOLD = 0.50
 ```
 
-The rules change. Different fragments cluster. The structure shifts. This is the separation at work — the thresholds are the judgment, and you can see them.
+The rules change. Different fragments cluster. The structure shifts. This is the separation at work — the thresholds are the judgement, and you can see them.
 
 ### Docker
 
@@ -326,22 +267,10 @@ The rules change. Different fragments cluster. The structure shifts. This is the
 # Build
 docker build -t fragment-mapper .
 
-# Run (open access mode)
+# Run
 docker run -p 8000:8000 \
   -e HF_TOKEN=your_hf_token \
   -e OPENROUTER_API_KEY=your_key \
-  -v fragment-data:/app/data \
-  fragment-mapper
-
-# Run (gated access mode)
-docker run -p 8000:8000 \
-  -e ENABLE_AUTH=1 \
-  -e HF_TOKEN=your_hf_token \
-  -e OPENROUTER_API_KEY=your_key \
-  -e SESSION_SECRET=your_64_char_secret \
-  -e ADMIN_PASSWORD=your_admin_password \
-  -e BASE_URL=https://yoursite.com \
-  -v fragment-data:/app/data \
   fragment-mapper
 ```
 
@@ -357,23 +286,13 @@ services:
     environment:
       - HF_TOKEN=${HF_TOKEN}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      # Uncomment for gated access:
-      # - ENABLE_AUTH=1
-      # - SESSION_SECRET=${SESSION_SECRET}
-      # - ADMIN_PASSWORD=${ADMIN_PASSWORD}
-      # - BASE_URL=https://yoursite.com
-    volumes:
-      - fragment-data:/app/data
-
-volumes:
-  fragment-data:
 ```
 
 ---
 
 ## Stage 2 Rules
 
-The judgment logic lives in `src/fragment_analyser.py`. It is pure Python -- no AI, no network calls, no randomness.
+The judgement logic lives in `src/fragment_analyser.py`. It is pure Python -- no AI, no network calls, no randomness.
 
 **Thresholds:**
 ```python
@@ -440,23 +359,9 @@ Analyse text fragments and return structural findings with narration.
 
 Same as above, but streams the narration via Server-Sent Events.
 
-### Auth Endpoints (if ENABLE_AUTH=1)
+#### `GET /health`
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/auth/register` | POST | Register user, send verification email |
-| `/auth/verify/{token}` | GET | Verify email via magic link |
-| `/auth/check` | GET | Check authentication status |
-| `/auth/logout` | POST | Clear session cookie |
-
-### Admin Endpoints
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/admin` | GET | Serve admin panel |
-| `/admin/login` | POST | Verify admin password |
-| `/admin/users` | GET | List all users (auth mode only) |
-| `/admin/stats` | GET | Usage statistics |
+Reports whether the analyser and narrator are loaded.
 
 ---
 
@@ -480,7 +385,7 @@ MIT -- use it, modify it, ship it.
 
 ## Part of Koher
 
-This tool demonstrates the Koher architecture: AI handles language, code handles judgment, humans make decisions.
+This tool demonstrates the Koher architecture: AI handles language, code handles judgement, humans make decisions.
 
 - **Website:** [koher.app](https://koher.app)
 - **All tools:** [github.com/koherarchitecture](https://github.com/koherarchitecture)

@@ -609,7 +609,7 @@ By separating the layers:
 
     print("""To see Stage 3 in action, run the full tool:
 
-    cp config.env.example config.env
+    cp config.env.example .env
     # Add your HF_TOKEN and OPENROUTER_API_KEY
     PYTHONPATH=. uvicorn backend.main:app
     # Open http://localhost:8000
@@ -749,7 +749,7 @@ To explore more:
     python study.py --stage 2    Deep dive on rules
 
 To use the actual tool:
-    cp config.env.example config.env
+    cp config.env.example .env
     # Add your HF_TOKEN and OPENROUTER_API_KEY
     PYTHONPATH=. uvicorn backend.main:app
     Then open http://localhost:8000

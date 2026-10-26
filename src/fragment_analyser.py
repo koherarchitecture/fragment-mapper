@@ -702,7 +702,6 @@ class FragmentAnalyser:
             Complete analysis dict with signals and rule results.
         """
         n = len(fragments)
-        logger.info(f"Analysing {n} fragments")
 
         # =====================================================================
         # Stage 1: Four Signals
@@ -758,12 +757,6 @@ class FragmentAnalyser:
 
         # Unclustered
         unclustered = find_unclustered(n, neighbours, strays)
-
-        logger.info(
-            f"Analysis complete: {len(neighbours)} neighbour groups, "
-            f"{len(strays)} strays, {len(rifts)} rifts, {len(forks)} forks, "
-            f"{len(echoes)} echoes, {len(shifts)} shifts"
-        )
 
         # =====================================================================
         # Assemble result

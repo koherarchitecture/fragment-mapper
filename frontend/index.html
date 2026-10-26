@@ -119,12 +119,6 @@
   align-items: center;
 }
 
-.fm-remaining {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--light2);
-}
-
 
 /* Canvas wrapper — contained, not full-width */
 .fm-canvas-wrapper {
@@ -616,38 +610,12 @@ a.k-chip:hover { border-color: var(--accent); text-decoration: none; }
       </svg>
       <span class="fm-wordmark"><span class="w-name">Fragment</span><span class="w-type">Mapper</span></span>
     </a>
-    <div class="k-header-right">
-      <span class="k-header-user" id="user-name" style="display:none"></span>
-      <button class="k-btn-ghost" id="logout-btn" style="display:none;font-size:11px;color:var(--light3)" onclick="logout()">Log out</button>
-    </div>
   </div>
 </header>
 
 
-<!-- ── Auth Gate ────────────────────────────────────────────────── -->
-<div class="k-gate" id="gate">
-  <div class="k-gate-card">
-    <div class="k-title">Fragment Mapper</div>
-    <p class="k-sub">See the structural relationships between your scattered text fragments.</p>
-    <form onsubmit="return register()">
-      <div class="k-form-group">
-        <label class="k-form-label" for="gate-name">Name</label>
-        <input type="text" class="k-form-input" id="gate-name" placeholder="Your name" required>
-      </div>
-      <div class="k-form-group">
-        <label class="k-form-label" for="gate-email">Email</label>
-        <input type="email" class="k-form-input" id="gate-email" placeholder="you@example.com" required>
-      </div>
-      <div id="gate-error" class="k-error" style="display:none"></div>
-      <div id="gate-notice" class="k-notice" style="display:none; margin-top:16px"></div>
-      <button type="submit" class="k-btn-primary" id="gate-btn" style="width:100%;margin-top:8px">Enter</button>
-    </form>
-  </div>
-</div>
-
-
 <!-- ── Main Application ────────────────────────────────────────── -->
-<div id="app" style="display:none">
+<div id="app">
 
   <!-- Hero -->
   <section class="fm-hero">
@@ -679,7 +647,6 @@ The discomfort is where the learning lives."></textarea>
         <div class="fm-input-foot">
           <span class="fm-frag-count" id="frag-count">0 fragments</span>
           <div class="fm-input-right">
-            <span class="fm-remaining" id="remaining"></span>
             <button type="button" class="k-btn-primary" id="analyse-btn" disabled onclick="runAnalysis()" style="font-size:13px;padding:12px 24px">Map my fragments</button>
           </div>
         </div>
@@ -790,7 +757,7 @@ The discomfort is where the learning lives."></textarea>
       <text x="100" y="207" text-anchor="middle" font-family="'IBM Plex Sans', sans-serif" font-size="24" font-weight="500" letter-spacing="5" fill="#9A8F85">KOHER</text>
     </svg>
   </a>
-  <p class="k-footer-tagline">AI handles language. Code handles judgment.</p>
+  <p class="k-footer-tagline">AI handles language. Code handles judgement.</p>
   <a href="https://koher.app" class="k-footer-link">koher.app</a>
 </footer>
 
@@ -799,93 +766,14 @@ The discomfort is where the learning lives."></textarea>
      LOGIC
      ═══════════════════════════════════════════════════════════════ -->
 <script>
-let currentUser = null;
 let analysisData = null;
 let p5Instance = null;
 let narrativeText = '';
 
-const gate = document.getElementById('gate');
 const app = document.getElementById('app');
 const fragInput = document.getElementById('fragments');
 const fragCount = document.getElementById('frag-count');
 const analyseBtn = document.getElementById('analyse-btn');
-const remaining = document.getElementById('remaining');
-
-
-/* ── Auth ──────────────────────────────────────────────────────── */
-
-async function checkSession() {
-  try {
-    const res = await fetch('/auth/check', { credentials: 'same-origin' });
-    if (res.ok) { currentUser = await res.json(); showApp(); }
-  } catch (e) {}
-}
-
-function showApp() {
-  gate.style.display = 'none';
-  app.style.display = '';
-  const el = document.getElementById('user-name');
-  el.textContent = currentUser.name || currentUser.email;
-  el.style.display = '';
-  document.getElementById('logout-btn').style.display = '';
-  if (currentUser.remaining_analyses !== undefined) {
-    remaining.textContent = currentUser.remaining_analyses + ' left today';
-  }
-}
-
-async function register() {
-  const name = document.getElementById('gate-name').value.trim();
-  const email = document.getElementById('gate-email').value.trim();
-  const errEl = document.getElementById('gate-error');
-  const noticeEl = document.getElementById('gate-notice');
-  const btn = document.getElementById('gate-btn');
-  if (!name || !email) return false;
-
-  errEl.style.display = 'none';
-  noticeEl.style.display = 'none';
-  btn.disabled = true;
-  btn.textContent = 'Registering...';
-
-  try {
-    const res = await fetch('/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({ name, email })
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      errEl.innerHTML = '<strong>Error.</strong> ' + (data.detail || 'Registration failed.');
-      errEl.style.display = '';
-      btn.disabled = false; btn.textContent = 'Enter';
-      return false;
-    }
-
-    if (data.status === 'auto_verified' || data.status === 'already_verified') {
-      currentUser = { name: data.name || name, email, remaining_analyses: 10 };
-      showApp();
-    } else {
-      noticeEl.innerHTML = '<strong>Check your email.</strong> We sent a verification link to ' + email + '.';
-      noticeEl.style.display = '';
-      btn.disabled = false; btn.textContent = 'Enter';
-    }
-  } catch (err) {
-    errEl.innerHTML = '<strong>Connection failed.</strong> Unable to reach the server.';
-    errEl.style.display = '';
-    btn.disabled = false; btn.textContent = 'Enter';
-  }
-  return false;
-}
-
-async function logout() {
-  try { await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
-  currentUser = null;
-  app.style.display = 'none';
-  gate.style.display = '';
-  document.getElementById('user-name').style.display = 'none';
-  document.getElementById('logout-btn').style.display = 'none';
-}
 
 
 /* ── Fragments ─────────────────────────────────────────────────── */
@@ -982,7 +870,6 @@ async function runAnalysis() {
     const res = await fetch('/api/analyse/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
       body: JSON.stringify({ fragments: frags })
     });
 
@@ -1083,12 +970,6 @@ function handleSSE(event, data, frags) {
         }
       }, 50);
 
-      break;
-
-    case 'remaining':
-      if (data.remaining_today !== undefined) {
-        remaining.textContent = data.remaining_today + ' left today';
-      }
       break;
 
     case 'narrative':
@@ -1502,7 +1383,6 @@ async function submitClarify(findingId) {
     const res = await fetch('/api/clarify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
       body: JSON.stringify({
         fragment_a: finding.fragmentA,
         fragment_b: finding.fragmentB,
@@ -1573,7 +1453,7 @@ function buildPipeline(data) {
       '<div class="k-layer-mark">Q</div>' +
       '<div class="k-layer-body">' +
         '<div class="k-layer-name">Qualification — four signals extracted</div>' +
-        '<div class="k-layer-desc">Each fragment was measured in four ways. No judgment yet — just measurement.</div>' +
+        '<div class="k-layer-desc">Each fragment was measured in four ways. No judgement yet — just measurement.</div>' +
         '<div class="k-chips">' +
           '<span class="k-chip" title="Sentence embedding via all-MiniLM-L6-v2">meaning similarity</span>' +
           '<span class="k-chip" title="TF-IDF via scikit-learn">vocabulary distinctiveness</span>' +
@@ -1601,7 +1481,7 @@ function buildPipeline(data) {
       '<div class="k-layer-mark">L</div>' +
       '<div class="k-layer-body">' +
         '<div class="k-layer-name">Language — AI narrated the findings</div>' +
-        '<div class="k-layer-desc">Described the map in plain language. Cannot change the judgments.</div>' +
+        '<div class="k-layer-desc">Described the map in plain language. Cannot change the judgements.</div>' +
         '<div class="k-chips"><span class="k-chip" title="Claude Haiku 4.5 via OpenRouter">AI narration</span></div>' +
       '</div>' +
     '</div>';
@@ -2063,8 +1943,6 @@ function downloadTranscript() {
 }
 
 
-/* ── Init ──────────────────────────────────────────────────────── */
-checkSession();
 </script>
 </body>
 </html>
