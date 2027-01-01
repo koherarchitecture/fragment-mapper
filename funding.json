@@ -41,9 +41,9 @@
     {
       "guid": "fragment-mapper",
       "name": "Fragment Mapper",
-      "description": "Shows structural relationships between scattered text fragments. Four orthogonal signals (embedding similarity, TF-IDF distinctiveness, VADER sentiment, lexical profile) feed six deterministic rules that surface neighbours, strays, rifts, forks, echoes, and shifts. No content generated. No evaluation.",
+      "description": "Shows structural relationships between scattered text fragments. Four orthogonal signals (embedding similarity, TF-IDF distinctiveness, VADER sentiment, lexical profile) feed six deterministic rules that surface neighbours, strays, rifts, forks, echoes, and shifts. No content generated. No evaluation. The hosted demo was retired on 1 January 2027; the source stays public and runnable.",
       "webpageUrl": {
-        "url": "https://fragmentmapper-demo.koher.app"
+        "url": "https://github.com/koherarchitecture/fragment-mapper"
       },
       "repositoryUrl": {
         "url": "https://github.com/koherarchitecture/fragment-mapper"
